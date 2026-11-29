@@ -11,6 +11,13 @@ commits qu'elle apporte. La toute première version renvoie vers son tag n'ayant
 
 ---
 
+## [v1.15.0](https://github.com/dalton0x0/butterfly-deploy/compare/v1.14.0...v1.15.0) - 2026-11-29
+
+Journal des requêtes lentes de MySQL en Kubernetes comme en Compose : toute requête de plus d'une
+seconde est écrite dans `/var/lib/mysql/slow.log`. Le README explique comment le lire. Modèle de
+pull request avec la liste des vérifications avant fusion et règle de protection de `main`
+documentée.
+
 ## [v1.14.0](https://github.com/dalton0x0/butterfly-deploy/compare/v1.13.0...v1.14.0) - 2026-11-26
 
 Démo avec activité. `DEMO_ACTIVITY=true` (ou `scripts/reset-demo.sh --with-activity`) ajoute quatre
