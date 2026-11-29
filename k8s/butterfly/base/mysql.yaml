@@ -57,6 +57,13 @@ spec:
       containers:
         - name: mysql
           image: mysql:8.4
+          # Journal des requêtes lentes : toute requête de plus d'une seconde y est écrite
+          # avec son texte et sa durée. Rangé dans le volume de données, il survit aux
+          # redémarrages. Lecture : voir « Requêtes lentes » dans le README.
+          args:
+            - --slow-query-log=ON
+            - --long-query-time=1
+            - --slow-query-log-file=/var/lib/mysql/slow.log
           ports:
             - name: mysql
               containerPort: 3306

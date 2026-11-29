@@ -21,6 +21,7 @@ applicatif : le backend et le frontend vivent dans leurs propres dépôts et y p
 - [Pré-production](#pré-production)
 - [Contenus de démonstration](#contenus-de-démonstration)
 - [Commandes utiles](#commandes-utiles)
+- [Requêtes lentes](#requêtes-lentes)
 - [Sauvegarde des données](#sauvegarde-des-données)
 - [Limites assumées](#limites-assumées)
 - [Conventions](#conventions)
@@ -318,6 +319,38 @@ docker compose down                        # arrêter en conservant les données
 docker compose down -v                     # arrêter et tout effacer
 ```
 
+## Requêtes lentes
+
+MySQL écrit dans `/var/lib/mysql/slow.log` toute requête de plus d'une seconde avec sa durée
+(`Query_time`), le nombre de lignes lues (`Rows_examined`) et son texte. Le journal est rangé dans
+le volume de données : il survit aux redémarrages et reste presque vide tant que tout va bien.
+
+Lire les dernières entrées :
+
+```bash
+# Docker Compose
+docker compose exec mysql tail -n 50 /var/lib/mysql/slow.log
+
+# Kubernetes (remplacer butterfly-prod par butterfly-staging ou butterfly-demo)
+kubectl -n butterfly-prod exec mysql-0 -- tail -n 50 /var/lib/mysql/slow.log
+```
+
+Compter les requêtes lentes enregistrées :
+
+```bash
+kubectl -n butterfly-prod exec mysql-0 -- grep -c '^# Query_time' /var/lib/mysql/slow.log
+```
+
+Une requête signalée s'analyse ensuite avec `EXPLAIN` devant son texte : un `type: ALL` sur une
+grosse table indique une lecture complète, souvent le signe d'un index manquant.
+
+Vider le journal (il est recréé à la prochaine requête lente) :
+
+```bash
+kubectl -n butterfly-prod exec mysql-0 -- sh -c \
+  'truncate -s 0 /var/lib/mysql/slow.log'
+```
+
 ## Sauvegarde des données
 
 Les volumes nommés survivent à `docker compose down` et à la reconstruction des images,
@@ -364,6 +397,14 @@ l'intégration, pas un serveur exposé :
 
 Ce dépôt suit les mêmes conventions que le backend et le frontend.
 
+### Pull requests
+
+Toute modification passe par une branche et une pull request. Le modèle
+`.github/pull_request_template.md` préremplit la description avec la liste des vérifications à
+cocher avant la fusion. Seule exception : le déploiement en staging que la CI du backend et du
+front pousse directement sur `main` avec la clé de déploiement. La règle de protection de `main`
+autorise donc cette clé à passer outre et interdit le `push --force` à tous.
+
 ### Tags Git
 
 Un tag annoté par version publiée, nommé `vMAJEUR.MINEUR.CORRECTIF`.
@@ -387,6 +428,6 @@ contenu de la version.
 
 ## Historique des versions
 
-Version courante : **v1.14.0**.
+Version courante : **v1.15.0**.
 
 L'historique complet des versions avec le détail de chaque livraison est dans [CHANGELOG.md](CHANGELOG.md).
