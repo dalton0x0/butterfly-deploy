@@ -38,4 +38,4 @@ images:
   - name: ghcr.io/dalton0x0/butterfly
     newTag: sha-2bb9d0c
   - name: ghcr.io/dalton0x0/butterfly-front
-    newTag: sha-d0acc0b
+    newTag: sha-72d6448
