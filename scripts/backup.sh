@@ -5,7 +5,8 @@
 # Usage : scripts/backup.sh [répertoire] (./backups par défaut)
 #
 # Produit deux archives horodatées puis supprime celles de plus de
-# BACKUP_RETENTION_DAYS jours (7 par défaut). Prévu pour une tâche cron, voir PREPROD.md.
+# BACKUP_RETENTION_DAYS jours (7 par défaut). Sert à la pile Docker Compose locale.
+# Sous Kubernetes, la sauvegarde est le CronJob décrit dans k8s/butterfly/README.md.
 #
 # Les services doivent tourner : la sauvegarde passe par les conteneurs mysql et backend.
 # Aucun mot de passe n'apparaît ici. mysqldump lit celui du conteneur dans sa propre
