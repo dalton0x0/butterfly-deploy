@@ -46,10 +46,10 @@ kubectl kustomize k8s/butterfly/staging
 - **Moindre privilège.** Aucun conteneur ne tourne en root, aucun ne peut élever ses
   privilèges, et le réseau n'autorise que les flux nécessaires : Traefik vers l'interface,
   l'interface vers le backend, le backend vers MySQL, Redis et Mailpit. Le projet Argo CD
-  `butterfly` (`../apps/project-butterfly.yaml`) limite les déploiements à ce dépôt, aux trois
+  `butterfly` (`../apps/project-butterfly.yaml`) limite les déploiements à ce dépôt aux trois
   namespaces et aux types de ressources utilisés.
 - **Conteneurs en lecture seule.** Le composant `components/read-only-root` interdit l'écriture
-  dans les conteneurs, sauf dans les dossiers où ils écrivent vraiment. Il est activé en
+  dans les conteneurs sauf dans les dossiers où ils écrivent vraiment. Il est activé en
   staging ; voir « Étendre la lecture seule » pour la démo et la production.
 - **Garde-fou de ressources.** Une LimitRange (`base/limit-range.yaml`) donne des valeurs par
   défaut à tout conteneur qui n'en déclare pas et plafonne sa mémoire.
@@ -280,7 +280,7 @@ chargement des contenus depuis le poste.
 ### Étendre la lecture seule
 
 Le composant `components/read-only-root` est activé en staging. Avant de l'activer ailleurs,
-vérifier sur le staging, après sa synchronisation :
+vérifier sur le staging après sa synchronisation :
 
 - que tous les pods sont `Running` : `kubectl -n butterfly-staging get pods` ;
 - qu'une connexion, un dépôt de fichier et l'envoi d'un e-mail fonctionnent ;
@@ -295,6 +295,10 @@ Puis ajoutez au `kustomization.yaml` de `demo/` et enfin de `prod/` :
 components:
   - ../components/read-only-root
 ```
+
+Une fois la production à jour, retirez la ligne `KSV-0014` de `.trivyignore` : Trivy vérifiera
+de nouveau la lecture seule partout. Cette exception expire le 31 janvier 2027. Passé cette
+date, la CI échoue tant que la ligne n'est pas retirée.
 
 ### Vérifier les manifestes en local
 
