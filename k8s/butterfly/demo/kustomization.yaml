@@ -21,6 +21,10 @@ resources:
   - secrets/swagger-htpasswd.sealed.yaml
   - secrets/ghcr-pull.sealed.yaml
 
+# Conteneurs en lecture seule
+components:
+  - ../components/read-only-root
+
 patches:
   # Pas de sauvegarde : la tâche et l'accès réseau qu'elle ouvre vers MySQL sont retirés.
   - patch: |-
