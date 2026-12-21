@@ -1,0 +1,26 @@
+# Garde-fou de ressources pour chaque conteneur du namespace.
+#
+# Tous les conteneurs de Butterfly déclarent déjà leurs requests et limits : cette
+# LimitRange ne change rien pour eux. Elle s'applique à un conteneur qui les oublierait,
+# ajouté plus tard ou lancé à la main (kubectl run, un Job de dépannage) : sans elle, il
+# pourrait consommer toute la mémoire du nœud et faire tomber les autres composants.
+#
+# Pas de limite CPU par défaut comme pour les autres conteneurs : un dépassement de CPU
+# ralentit le conteneur sans le tuer alors qu'une limite brute crée des lenteurs.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: container-defaults
+spec:
+  limits:
+    - type: Container
+      # Valeurs retenues quand un conteneur ne déclare rien.
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      default:
+        memory: 256Mi
+      # Plafond pour tout conteneur, déclaré ou non. Le plus gourmand, le backend est
+      # limité à 1 Gio : 2 Gio laissent de la marge sans permettre d'excès.
+      max:
+        memory: 2Gi
