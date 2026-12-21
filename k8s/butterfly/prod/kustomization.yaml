@@ -18,6 +18,10 @@ resources:
   - secrets/backup-credentials.sealed.yaml
   - secrets/backup-heartbeat.sealed.yaml
 
+# Conteneurs en lecture seule
+components:
+  - ../components/read-only-root
+
 configMapGenerator:
   - name: backend-config
     behavior: merge
