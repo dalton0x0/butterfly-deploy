@@ -9,7 +9,11 @@
 #   1. chaque variable lue par le backend figure dans base/backend.env, active,
 #      commentée ou signalée comme secret ;
 #   2. aucun backend.env (base ou environnement) ne règle une variable inconnue du
-#      backend, ce qui attrape une faute de frappe restée sans effet.
+#      backend, ce qui attrape une faute de frappe restée sans effet ;
+#   3. aucun backend.env ne donne de valeur à une variable signalée comme secret : elle
+#      finirait en clair dans un ConfigMap, lisible par tout le namespace. Ce contrôle
+#      connaît la vraie liste des secrets, celle du catalogue : il remplace la règle
+#      générique de Trivy (KSV-0109) qui devine d'après les noms (voir .trivyignore).
 #
 # Docker Compose :
 #   3. chaque variable lue par le backend est transmise par le service backend de
@@ -74,9 +78,15 @@ grep -ohE '\$\{[A-Z_]+' "$RESOURCES/application.yaml" "$RESOURCES/application-do
 
 report "Variables du backend absentes de $CATALOGUE" "$(comm -23 "$work/code" "$work/catalogue")"
 
+sed -nE 's/^# secret ([A-Z_]+).*/\1/p' "$CATALOGUE" | sort -u > "$work/secrets"
+
 for env_file in k8s/butterfly/*/backend.env; do
     sed -nE 's/^#?([A-Z_]+)=.*/\1/p' "$env_file" | sort -u > "$work/used"
     report "Variables inconnues du backend dans $env_file" "$(comm -23 "$work/used" "$work/known")"
+    # Lignes actives seulement : une ligne commentée ne règle rien.
+    sed -nE 's/^([A-Z_]+)=.*/\1/p' "$env_file" | sort -u > "$work/active"
+    report "Secrets écrits en clair dans $env_file (à fournir par un SealedSecret)" \
+        "$(comm -12 "$work/active" "$work/secrets")"
 done
 
 # --- Docker Compose ------------------------------------------------------------------

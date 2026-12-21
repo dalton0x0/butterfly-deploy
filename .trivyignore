@@ -1,0 +1,17 @@
+# Écarts assumés à l'analyse de sécurité des manifestes (job « Manifestes Kubernetes »).
+#
+# Trivy lit ce fichier tout seul depuis la racine du dépôt. Chaque ligne ignorée a sa
+# raison juste au-dessus : un écart sans raison écrite n'a pas sa place ici. Une date exp:
+# limite un écart provisoire : passée cette date, la règle s'applique de nouveau et la
+# CI échoue, ce qui empêche d'oublier l'écart.
+
+# KSV-0109 « secrets dans un ConfigMap ». La règle devine d'après les noms : elle prend
+# TOKEN_ACCOUNT_ACTIVATION_TTL, une durée de validité (72h), pour un secret. Le contrôle 3
+# de scripts/check-backend-env.sh la remplace : il connaît la vraie liste des secrets, celle
+# du catalogue et refuse qu'un backend.env leur donne une valeur.
+KSV-0109
+
+# KSV-0014 « système de fichiers en lecture seule ». Activé en staging
+# (k8s/butterfly/components/read-only-root), il reste à étendre à demo et prod après
+# validation du staging. Retirer cette ligne une fois prod/ à jour.
+KSV-0014 exp:2027-01-31

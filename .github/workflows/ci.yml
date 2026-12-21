@@ -3,7 +3,7 @@
 # Ce dépôt ne contient aucun code applicatif : il n'y a donc ni test ni
 # construction. Les erreurs qu'on peut attraper automatiquement ici sont une
 # faute de syntaxe ou une référence cassée dans le docker-compose.yml, un
-# catalogue des réglages du backend incomplet ou contenant un nom inconnu, et
+# catalogue des réglages du backend incomplet ou contenant un nom inconnu et
 # des manifestes Kubernetes invalides ou trop permissifs.
 #
 # La commande config résout les variables, valide la structure et n'exécute rien.
@@ -126,9 +126,10 @@ jobs:
 
       # Analyse de sécurité de la configuration : conteneur privilégié, utilisateur root,
       # capacités Linux, absence de limites... Le job échoue sur un problème de gravité
-      # haute ou critique. Un écart assumé s'ajoute à .trivyignore, avec sa raison.
+      # haute ou critique. Un écart assumé s'ajoute à .trivyignore avec sa raison :
+      # Trivy lit ce fichier tout seul depuis la racine du dépôt.
       #
-      # Action tierce fixée par l'empreinte de son commit et non par son étiquette : une
+      # Action tierce fixée par l'empreinte de son commit, et non par son étiquette : une
       # étiquette peut être déplacée vers un autre code, une empreinte non. Le commentaire
       # donne la version : Dependabot met à jour les deux ensemble.
       - name: Analyse de sécurité des manifestes
