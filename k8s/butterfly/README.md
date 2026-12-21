@@ -45,7 +45,14 @@ kubectl kustomize k8s/butterfly/staging
   `kustomization.yaml` de l'environnement. Pour le staging, la CI s'en charge (voir plus bas).
 - **Moindre privilège.** Aucun conteneur ne tourne en root, aucun ne peut élever ses
   privilèges, et le réseau n'autorise que les flux nécessaires : Traefik vers l'interface,
-  l'interface vers le backend, le backend vers MySQL, Redis et Mailpit.
+  l'interface vers le backend, le backend vers MySQL, Redis et Mailpit. Le projet Argo CD
+  `butterfly` (`../apps/project-butterfly.yaml`) limite les déploiements à ce dépôt, aux trois
+  namespaces et aux types de ressources utilisés.
+- **Conteneurs en lecture seule.** Le composant `components/read-only-root` interdit l'écriture
+  dans les conteneurs, sauf dans les dossiers où ils écrivent vraiment. Il est activé en
+  staging ; voir « Étendre la lecture seule » pour la démo et la production.
+- **Garde-fou de ressources.** Une LimitRange (`base/limit-range.yaml`) donne des valeurs par
+  défaut à tout conteneur qui n'en déclare pas et plafonne sa mémoire.
 - **Données protégées.** Les volumes ne sont jamais supprimés par Argo CD.
 
 ### Profil Spring `docker` et non `prod`
@@ -269,6 +276,41 @@ recrée le schéma et l'administrateur de la démo est recréé. Tous les compte
 démonstration cessent de fonctionner. Le namespace `butterfly-demo` est écrit en dur dans le
 script qui ne peut donc pas toucher au staging ni à la production. Relancer ensuite le
 chargement des contenus depuis le poste.
+
+### Étendre la lecture seule
+
+Le composant `components/read-only-root` est activé en staging. Avant de l'activer ailleurs,
+vérifier sur le staging, après sa synchronisation :
+
+- que tous les pods sont `Running` : `kubectl -n butterfly-staging get pods` ;
+- qu'une connexion, un dépôt de fichier et l'envoi d'un e-mail fonctionnent ;
+- que la sauvegarde passe : lancer un Job à la demande (voir « Sauvegardes »).
+
+Un dossier oublié se voit dans les journaux du conteneur (`Read-only file system`). Ajoutez
+alors un volume `emptyDir` pour ce dossier dans `components/read-only-root/kustomization.yaml`.
+
+Puis ajoutez au `kustomization.yaml` de `demo/` et enfin de `prod/` :
+
+```yaml
+components:
+  - ../components/read-only-root
+```
+
+### Vérifier les manifestes en local
+
+La CI génère les manifestes de chaque environnement puis les valide. Pour lancer la même
+vérification avant une pull request (kustomize et kubeconform installés) :
+
+```bash
+mkdir -p rendered
+for env in staging demo prod; do kustomize build "k8s/butterfly/$env" > "rendered/$env.yaml"; done
+kubeconform -strict -summary -kubernetes-version 1.36.0 -schema-location default \
+  -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+  rendered/*.yaml k8s/infrastructure k8s/apps
+scripts/check-rendered-manifests.py k8s/apps/project-butterfly.yaml rendered/*.yaml
+```
+
+Le dossier `rendered/` est ignoré par Git.
 
 ### Journaux
 
