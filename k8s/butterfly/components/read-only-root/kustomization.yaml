@@ -1,0 +1,123 @@
+# Système de fichiers racine en lecture seule pour les conteneurs de Butterfly.
+#
+# Un conteneur en lecture seule ne peut pas être modifié pendant qu'il tourne : un
+# attaquant qui y exécute du code ne peut ni déposer d'outil ni altérer un binaire. Seuls
+# les dossiers où l'application écrit vraiment restent inscriptibles sous forme de
+# volumes emptyDir vidés à chaque redémarrage.
+#
+# Composant à part et non dans ../base : il s'active environnement par environnement.
+# Il est d'abord activé en staging. Une fois le staging validé, ajoutez la même ligne
+# components: au kustomization.yaml de demo/ puis de prod/ (voir ../README.md).
+#
+# Redis et restic sont déjà en lecture seule dans ../base : ils ne figurent pas ici.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  # Backend : Tomcat et les envois de fichiers écrivent dans /tmp. Les fichiers déposés
+  # vont dans le volume uploads, déjà défini.
+  - target:
+      kind: Deployment
+      name: backend
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: backend
+      spec:
+        template:
+          spec:
+            containers:
+              - name: backend
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: tmp
+                emptyDir:
+                  # Un envoi de fichier passe par /tmp : la limite laisse la place à
+                  # plusieurs envois simultanés.
+                  sizeLimit: 512Mi
+
+  # Frontend : au démarrage, l'image nginx écrit sa configuration dans /etc/nginx/conf.d
+  # à partir du gabarit. Ses fichiers temporaires et son PID vont dans /tmp.
+  - target:
+      kind: Deployment
+      name: frontend
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: frontend
+      spec:
+        template:
+          spec:
+            containers:
+              - name: frontend
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: nginx-conf
+                    mountPath: /etc/nginx/conf.d
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: nginx-conf
+                emptyDir:
+                  sizeLimit: 1Mi
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 64Mi
+
+  # MySQL : la socket et le PID vont dans /var/run/mysqld, les tables temporaires dans
+  # /tmp. Les données sont dans le volume persistant, déjà défini.
+  - target:
+      kind: StatefulSet
+      name: mysql
+    patch: |-
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: mysql
+      spec:
+        template:
+          spec:
+            containers:
+              - name: mysql
+                securityContext:
+                  readOnlyRootFilesystem: true
+                volumeMounts:
+                  - name: run
+                    mountPath: /var/run/mysqld
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: run
+                emptyDir:
+                  sizeLimit: 1Mi
+              - name: tmp
+                emptyDir:
+                  sizeLimit: 1Gi
+
+  # Sauvegarde : mysqldump, conteneur d'initialisation du Job écrit déjà dans les
+  # volumes dump et tmp. initContainers et non containers : sous la mauvaise clé, le patch
+  # créerait un second conteneur dump sans image que Kubernetes refuserait.
+  - target:
+      kind: CronJob
+      name: backup
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: backup
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                initContainers:
+                  - name: dump
+                    securityContext:
+                      readOnlyRootFilesystem: true

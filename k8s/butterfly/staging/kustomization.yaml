@@ -20,6 +20,11 @@ resources:
   - secrets/backup-credentials.sealed.yaml
   - secrets/backup-heartbeat.sealed.yaml
 
+# Conteneurs en lecture seule, activés ici en premier (voir ../components/read-only-root).
+# Une fois le staging validé, la même ligne s'ajoute à demo/ puis à prod/.
+components:
+  - ../components/read-only-root
+
 # Valeurs propres au staging, ajoutées à celles de ../base/backend.env ou à leur place.
 configMapGenerator:
   - name: backend-config
@@ -28,7 +33,7 @@ configMapGenerator:
       - backend.env
 
 # Version déployée : l'étiquette sha-<commit> publiée par la CI de chaque dépôt.
-# Une étiquette sha désigne une image précise et immuable, à la différence de main.
+# Une étiquette sha désigne une image précise et immuable à la différence de main.
 #
 # Mise à jour automatique : après chaque image publiée depuis main, le job
 # deploy-staging de la CI du backend ou du frontend remplace l'étiquette et pousse le
