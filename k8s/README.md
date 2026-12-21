@@ -11,7 +11,9 @@ Docker Compose, à la racine du dépôt, reste l'outil du développement local.
 ```text
 k8s/
   apps/                         Applications Argo CD, une par composant (« app of apps »)
-  butterfly/                    L'application : base commune et un dossier par environnement
+                                et le projet butterfly qui limite celles de l'application
+  butterfly/                    L'application : base commune, composants à activer par
+                                environnement et un dossier par environnement
   infrastructure/
     cert-issuers/               Émetteurs Let's Encrypt (test et production)
     traefik/                    Réglages du Traefik fourni par k3s (IP réelle des clients)
