@@ -10,7 +10,8 @@ metadata:
   name: butterfly-staging
   namespace: argocd
 spec:
-  project: default
+  # Projet dédié : dépôt, namespaces et types de ressources limités (voir project-butterfly.yaml).
+  project: butterfly
   source:
     repoURL: git@github.com:dalton0x0/butterfly-deploy.git
     targetRevision: main

@@ -1,0 +1,70 @@
+# Projet Argo CD de Butterfly : ce que ses applications ont le droit de déployer.
+#
+# Le projet default d'Argo CD autorise tout : n'importe quel dépôt, n'importe quel
+# namespace, n'importe quel type de ressource y compris dans tout le cluster. Une erreur
+# dans un manifeste de Butterfly (un mauvais namespace, un ClusterRole) serait appliquée
+# sans discussion. Ce projet limite les applications de Butterfly :
+#
+#   - à ce dépôt ;
+#   - à leurs trois namespaces ;
+#   - aux types de ressources qu'elles utilisent vraiment.
+#
+# Une ressource hors de cette liste fait échouer la synchronisation avec un message
+# clair dans Argo CD. Pour en ajouter une, ajoutez son type ici dans la même PR.
+#
+# Les composants du cluster (cert-manager, sealed-secrets, Traefik) restent dans le
+# projet default : ils doivent créer des ressources de cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: butterfly
+  namespace: argocd
+  annotations:
+    # Créé avant les applications qui s'y rattachent dans la même synchronisation de
+    # l'application racine.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Plateforme Butterfly (staging, démo, production)
+
+  sourceRepos:
+    - git@github.com:dalton0x0/butterfly-deploy.git
+
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: butterfly-staging
+    - server: https://kubernetes.default.svc
+      namespace: butterfly-demo
+    - server: https://kubernetes.default.svc
+      namespace: butterfly-prod
+
+  # Ressources de cluster : seulement le namespace créé par CreateNamespace=true.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+
+  # Ressources de namespace : celles des manifestes de k8s/butterfly, rien d'autre. Les
+  # Secrets et les Jobs n'y figurent pas : ils sont créés par sealed-secrets et par le
+  # CronJob, jamais directement par Argo CD.
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: ""
+      kind: LimitRange
+    - group: apps
+      kind: Deployment
+    - group: apps
+      kind: StatefulSet
+    - group: batch
+      kind: CronJob
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: bitnami.com
+      kind: SealedSecret
+    - group: traefik.io
+      kind: Middleware
