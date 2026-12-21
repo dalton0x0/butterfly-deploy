@@ -188,4 +188,4 @@ d'un backend plus ancien est ignorée sans message : en cas de doute, comparer l
 
 ## Historique des versions
 
-Version courante : **v1.15.0**. Historique complet : [CHANGELOG.md](CHANGELOG.md).
+Version courante : **v1.16.0**. Historique complet : [CHANGELOG.md](CHANGELOG.md).

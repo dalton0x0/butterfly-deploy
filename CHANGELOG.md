@@ -11,6 +11,27 @@ commits qu'elle apporte. La toute première version renvoie vers son tag n'ayant
 
 ---
 
+## [v1.16.0](https://github.com/dalton0x0/butterfly-deploy/compare/v1.15.0...v1.16.0) - 2026-12-21
+
+Production et démo en backend v3.10.0 et frontend v4.0.0. La migration `V19` (support PDF d'un
+cours) s'applique au démarrage du backend.
+
+Durcissement Kubernetes. Le composant `read-only-root` met en lecture seule le système de fichiers
+des conteneurs du backend, du frontend, de MySQL et de la sauvegarde. Seuls les dossiers où ils
+écrivent reçoivent un volume `emptyDir` limité dont le cache d'images de nginx. Il est actif en
+staging, en démo et en production et Mailpit est en lecture seule en staging. Une `LimitRange`
+fixe les demandes et limites par défaut de chaque namespace. Un projet Argo CD `butterfly`
+restreint les trois applications à ce dépôt à leurs namespaces et aux types de ressources
+utilisés.
+
+Intégration continue : nouveau job `kubernetes` qui rend staging, démo et production avec
+kustomize, les valide avec kubeconform (Kubernetes 1.36), vérifie les images et les types de
+ressources, puis analyse la configuration avec Trivy. Les outils sont téléchargés avec contrôle de
+leur empreinte et les actions sont épinglées par commit. `check-backend-env.sh` refuse une valeur
+de secret écrite en clair dans un `backend.env`.
+
+La pré-production Compose est supprimée et les README sont allégés.
+
 ## [v1.15.0](https://github.com/dalton0x0/butterfly-deploy/compare/v1.14.0...v1.15.0) - 2026-11-29
 
 Journal des requêtes lentes de MySQL en Kubernetes comme en Compose : toute requête de plus d'une
