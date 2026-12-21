@@ -42,7 +42,9 @@ patches:
                   sizeLimit: 512Mi
 
   # Frontend : au démarrage, l'image nginx écrit sa configuration dans /etc/nginx/conf.d
-  # à partir du gabarit. Ses fichiers temporaires et son PID vont dans /tmp.
+  # à partir du gabarit. Ses fichiers temporaires et son PID vont dans /tmp. Le cache des
+  # images (proxy_cache_path de nginx.conf.template dans le dépôt du frontend) va dans
+  # /var/cache/nginx : sans ce volume, nginx refuse de démarrer.
   - target:
       kind: Deployment
       name: frontend
@@ -63,10 +65,18 @@ patches:
                     mountPath: /etc/nginx/conf.d
                   - name: tmp
                     mountPath: /tmp
+                  - name: nginx-cache
+                    mountPath: /var/cache/nginx
             volumes:
               - name: nginx-conf
                 emptyDir:
                   sizeLimit: 1Mi
+              - name: nginx-cache
+                emptyDir:
+                  # Le cache est plafonné à 500 Mo par max_size. Un emptyDir qui dépasse
+                  # sa limite fait expulser le pod : la marge couvre les fichiers en cours
+                  # d'écriture.
+                  sizeLimit: 768Mi
               - name: tmp
                 emptyDir:
                   sizeLimit: 64Mi
