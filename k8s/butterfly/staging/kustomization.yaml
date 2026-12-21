@@ -36,6 +36,6 @@ configMapGenerator:
 # s'appuie sur cet ordre et échoue sinon.
 images:
   - name: ghcr.io/dalton0x0/butterfly
-    newTag: sha-b05e67f
+    newTag: sha-790e02a
   - name: ghcr.io/dalton0x0/butterfly-front
     newTag: sha-94de7ed
