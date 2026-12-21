@@ -10,8 +10,3 @@
 # de scripts/check-backend-env.sh la remplace : il connaît la vraie liste des secrets, celle
 # du catalogue et refuse qu'un backend.env leur donne une valeur.
 KSV-0109
-
-# KSV-0014 « système de fichiers en lecture seule ». Activé en staging
-# (k8s/butterfly/components/read-only-root), il reste à étendre à demo et prod après
-# validation du staging. Retirer cette ligne une fois prod/ à jour.
-KSV-0014 exp:2027-01-31
