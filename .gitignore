@@ -29,3 +29,6 @@ swagger.htpasswd
 
 # Sauvegardes produites par scripts/backup.sh
 backups/
+
+# Manifestes générés pour une vérification locale (voir k8s/butterfly/README.md).
+rendered/
