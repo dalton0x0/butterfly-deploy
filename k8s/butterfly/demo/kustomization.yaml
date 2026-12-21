@@ -62,6 +62,6 @@ configMapGenerator:
 # livré, pas ce qui est en cours sur main.
 images:
   - name: ghcr.io/dalton0x0/butterfly
-    newTag: "3.9.0"
+    newTag: "3.10.0"
   - name: ghcr.io/dalton0x0/butterfly-front
     newTag: "3.9.1"
